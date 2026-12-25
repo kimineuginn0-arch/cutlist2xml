@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 from xml.etree.ElementTree import Element, SubElement, ElementTree, indent
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 
 def _el(parent, name, value=None, **attrs):
@@ -56,6 +56,7 @@ def build(plan, base_dir="."):
     base = Path(base_dir)
     files = {}  # path -> file id; FCP7 wants the full <file> once, then references
     file_len = {}
+    heard = set()  # files whose sound is on the timeline; only these declare an audio stream
 
     def path_of(entry, where):
         if "file" not in entry:
@@ -69,6 +70,8 @@ def build(plan, base_dir="."):
             end = _frames(e.get("out", e.get("end", 0)) if kind == "cuts" else
                           e.get("in", 0) + e["end"] - e["start"], fps)
             file_len[p] = max(file_len.get(p, 0), end)
+            if kind == "audio" or kind == "cuts" and e.get("sound", True):
+                heard.add(p)
 
     def clip(track, ident, path, start, end, src_in, media="video", still=False):
         c = _el(track, "clipitem", id=ident)
@@ -86,7 +89,8 @@ def build(plan, base_dir="."):
             files[path] = f"file-{len(files) + 1}"
             f = _el(c, "file", id=files[path])
             _el(f, "name", path.name)
-            _el(f, "pathurl", path.as_uri())
+            # Premiere reads file:///C:/ as \\\C:\ and loses the media; the localhost form works
+            _el(f, "pathurl", path.as_uri().replace("file:///", "file://localhost/", 1))
             _rate(f, fps)
             _el(f, "duration", file_len[path])
             m = _el(f, "media")
@@ -94,9 +98,10 @@ def build(plan, base_dir="."):
                 _el(f, "stillframe", "TRUE")
                 _video_format(_el(m, "video"), plan)
             else:
-                _video_format(_el(m, "video"), plan)
-                a = _el(m, "audio")
-                _el(a, "channelcount", 2)
+                if media != "audio":  # a sound file declared with video stays offline in Premiere
+                    _video_format(_el(m, "video"), plan)
+                if path in heard:  # a video declared with sound it does not have stays offline in Premiere
+                    _el(_el(m, "audio"), "channelcount", 2)
         if media == "audio":
             src = _el(c, "sourcetrack")
             _el(src, "mediatype", "audio")
@@ -123,7 +128,8 @@ def build(plan, base_dir="."):
         p = path_of(cut, f"cuts[{i - 1}]")
         end = cursor + src_out - src_in
         clip(v1, f"cut-{i}", p, cursor, end, src_in)
-        clip(a1, f"cut-{i}-audio", p, cursor, end, src_in, media="audio")
+        if cut.get("sound", True):
+            clip(a1, f"cut-{i}-audio", p, cursor, end, src_in, media="audio")
         cursor = end
 
     if plan["overlays"]:

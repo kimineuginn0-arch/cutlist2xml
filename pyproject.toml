@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cutlist2xml"
-version = "0.1.0"
+version = "0.1.1"
 description = "Turn a JSON cut list into a Premiere Pro / DaVinci Resolve / FCP7 XML timeline"
 readme = "README.md"
 license = "MIT"

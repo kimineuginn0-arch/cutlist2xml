@@ -56,7 +56,7 @@ All times are in **seconds**. File paths are relative to the JSON file (absolute
 
 | Key | Meaning |
 |---|---|
-| `cuts[]` | `in`/`out` are positions in the source file. Cuts are laid back to back on V1, with their sound on A1. |
+| `cuts[]` | `in`/`out` are positions in the source file. Cuts are laid back to back on V1, with their sound on A1. Set `"sound": false` for a video that has no audio stream. |
 | `overlays[]` | `start`/`end` are positions on the timeline (V2). Optional `in` for video overlays. |
 | `audio[]` | `start`/`end` on the timeline, each on its own audio track. Optional `in`. |
 | `name`, `fps`, `width`, `height` | Sequence settings. Defaults: `cutlist2xml`, 30, 1920, 1080. |
@@ -80,6 +80,7 @@ python -m unittest
 ## Limitations
 
 - Source file length is not probed; the XML declares the furthest frame the cut list uses. Editors relink and read the real length on import.
+- Audio streams are not probed either. A cut from a video without one opens offline in Premiere Pro unless you set `"sound": false` on it.
 - No transitions, speed changes or effects yet. Pull requests are welcome.
 
 ---

@@ -32,6 +32,22 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(len(root.findall("sequence/media/video/track")), 2)
         self.assertEqual(len(root.findall("sequence/media/audio/track")), 2)
 
+    def test_media_stays_online_in_premiere(self):
+        files = {f.findtext("name"): f for f in build(self.plan).iter("file") if f.find("pathurl") is not None}
+        for f in files.values():
+            self.assertTrue(f.findtext("pathurl").startswith("file://localhost/"))
+        self.assertIsNone(files["music.wav"].find("media/video"))
+        self.assertIsNotNone(files["a.mp4"].find("media/video"))
+
+    def test_silent_video_declares_no_audio(self):
+        root = build({"cuts": [{"file": "a.mp4", "in": 0, "out": 2}, {"file": "silent.mp4", "in": 0, "out": 1, "sound": False}],
+                      "overlays": [{"file": "broll.mp4", "start": 0, "end": 1}]})
+        files = {f.findtext("name"): f for f in root.iter("file") if f.find("pathurl") is not None}
+        self.assertIsNotNone(files["a.mp4"].find("media/audio"))
+        self.assertIsNone(files["silent.mp4"].find("media/audio"))
+        self.assertIsNone(files["broll.mp4"].find("media/audio"))
+        self.assertEqual(len(root.findall("sequence/media/audio/track/clipitem")), 1)
+
     def test_ntsc_rate(self):
         root = build({**self.plan, "fps": 29.97})
         self.assertEqual(root.find("sequence/rate/timebase").text, "30")
