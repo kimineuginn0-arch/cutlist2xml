@@ -12,7 +12,7 @@ Let a script, a transcript tool or an AI decide *where to cut*, then open the re
 ## Install
 
 ```sh
-pip install git+https://github.com/kimineuginn0-arch/cutlist2xml
+pip install cutlist2xml
 ```
 
 Or just copy `cutlist2xml.py`; it has no dependencies.
@@ -89,7 +89,8 @@ python -m unittest
 JSON으로 적은 컷 목록을 프리미어 프로 / 다빈치 리졸브 / 파이널 컷 7에서 바로 열리는 XML 타임라인으로 바꿔 줍니다. 스크립트나 AI가 자를 위치를 정하면, 사람은 편집 프로그램에서 컷 하나하나를 그대로 다듬을 수 있습니다.
 
 ```sh
-python cutlist2xml.py example/edit.json
+pip install cutlist2xml
+cutlist2xml edit.json
 ```
 
 ## License
